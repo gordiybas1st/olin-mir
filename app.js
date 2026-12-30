@@ -17,10 +17,10 @@ function updateProgress(){const n=memories.filter(m=>visited.has(m.id)).length;b
 function buildFilters(){const host=byId('categories');host.textContent='';for(const g of groups){const b=create('button','category'+(category===g.id?' active':''),g.icon+' '+g.name);b.type='button';b.setAttribute('aria-pressed',String(category===g.id));b.onclick=()=>{category=g.id;refresh()};host.append(b)}}
 function match(m){const q=query.trim().toLocaleLowerCase('ru');return(category==='all'||category===m.category)&&(!q||[m.title,m.text,m.era,group(m.category).name].join(' ').toLocaleLowerCase('ru').includes(q))}
 function buildPins(){pins.textContent='';for(const m of memories){const b=create('button','pin'+(visited.has(m.id)?' visited':'')+(current?.id===m.id?' selected':''),group(m.category).icon);b.type='button';b.dataset.id=m.id;b.dataset.group=m.category;b.style.setProperty('--x',m.x+'%');b.style.setProperty('--y',m.y+'%');b.setAttribute('aria-label',m.title);b.hidden=!showPins||!match(m);b.append(create('span','tip',m.title));b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>openStory(m,false);pins.append(b)}}
-function buildList(){list.textContent='';filtered=memories.filter(match);byId('resultCount').textContent=filtered.length+' из '+memories.length+' историй';byId('resetFilter').hidden=category==='all'&&!query;if(!filtered.length){list.append(create('p','empty','Ничего не нашлось. Попробуй другое слово.'));return}for(const m of filtered){const b=create('button','memory-card'+(current?.id===m.id?' active':''));b.type='button';const img=create('img');img.src=scene(m);img.alt='';img.loading='lazy';const words=create('div','words');words.append(create('strong','',m.title),create('small','',m.era));b.append(img,words);if(visited.has(m.id))b.append(create('span','check','✓'));b.onclick=()=>{setList(false);openStory(m,true)};list.append(b)}}
+function buildList(){list.textContent='';filtered=memories.filter(match);byId('resultCount').textContent=filtered.length+' из '+memories.length+' историй';byId('resetFilter').hidden=category==='all'&&!query;if(!filtered.length){list.append(create('p','empty','Ничего не нашлось. Попробуй другое слово.'));return}for(const m of filtered){const b=create('button','memory-card'+(current?.id===m.id?' active':''));b.type='button';const img=create('img');img.src=scene(m);img.alt='';img.loading='lazy';const words=create('div','words');words.append(create('strong','',m.title),create('small','',m.era));b.append(img,words);if(visited.has(m.id))b.append(create('span','check','✓'));b.onclick=()=>openStory(m,true);list.append(b)}}
 function refresh(){buildFilters();buildPins();buildList();updateProgress()}
 function renderPhoto(){const p=photos[photoIndex];byId('storyImage').src=p.src;byId('storyImage').alt=p.type==='photo'?current.title+' — семейная фотография':current.title+' — фрагмент карты';byId('imageType').textContent=p.type==='photo'?'Семейная фотография':'Фрагмент иллюстрации';byId('prevImage').hidden=photos.length===1;byId('nextImage').hidden=photos.length===1;const dots=byId('photoDots'),strip=byId('photoStrip');dots.textContent='';strip.textContent='';photos.forEach((v,i)=>{const dot=create('button',i===photoIndex?'active':'');dot.type='button';dot.setAttribute('aria-label','Изображение '+(i+1));dot.onclick=()=>{photoIndex=i;renderPhoto()};dots.append(dot);const b=create('button',i===photoIndex?'active':'');b.type='button';b.setAttribute('aria-label',v.type==='photo'?'Открыть фотографию '+(i+1):'Открыть фрагмент иллюстрации');const im=create('img');im.src=v.src;im.alt='';b.append(im);b.onclick=()=>{photoIndex=i;renderPhoto()};strip.append(b)});if(photos.length===1){dots.textContent='';strip.textContent=''}}
-function openStory(m,focus){setList(false);current=m;visited.add(m.id);try{localStorage.setItem('olin-mir-visited',JSON.stringify([...visited]))}catch{}if(focus)locate(m);photos=[...m.photos.map(f=>({src:photo(f),type:'photo'})),{src:scene(m),type:'illustration'}];photoIndex=0;byId('storyCategory').textContent=group(m.category).icon+' '+group(m.category).name;byId('storyTitle').textContent=m.title;byId('storyEra').textContent=m.era;byId('storyText').textContent=m.text;byId('storyNumber').textContent=(memories.indexOf(m)+1)+' / '+memories.length;renderPhoto();refresh();if(!story.open)story.showModal();story.querySelector('.dialog-layout').scrollTop=0;story.querySelector('.story-body').scrollTop=0}
+function openStory(m,focus){if(drawerMode.matches)setList(false);current=m;visited.add(m.id);try{localStorage.setItem('olin-mir-visited',JSON.stringify([...visited]))}catch{}if(focus)locate(m);photos=[...m.photos.map(f=>({src:photo(f),type:'photo'})),{src:scene(m),type:'illustration'}];photoIndex=0;byId('storyCategory').textContent=group(m.category).icon+' '+group(m.category).name;byId('storyTitle').textContent=m.title;byId('storyEra').textContent=m.era;byId('storyText').textContent=m.text;byId('storyNumber').textContent=(memories.indexOf(m)+1)+' / '+memories.length;renderPhoto();refresh();if(!story.open)story.showModal();story.querySelector('.dialog-layout').scrollTop=0;story.querySelector('.story-body').scrollTop=0}
 function moveStory(d){if(!current)return;const i=(memories.indexOf(current)+d+memories.length)%memories.length;openStory(memories[i],true)}
 function movePhoto(d){photoIndex=(photoIndex+d+photos.length)%photos.length;renderPhoto()}
 byId('query').addEventListener('input',e=>{query=e.target.value;refresh()});byId('resetFilter').onclick=()=>{category='all';query='';byId('query').value='';refresh()};
@@ -30,8 +30,24 @@ byId('random').onclick=()=>{const pool=filtered.filter(m=>!visited.has(m.id));co
 byId('closeStory').onclick=()=>story.close();byId('prevImage').onclick=()=>movePhoto(-1);byId('nextImage').onclick=()=>movePhoto(1);byId('prevStory').onclick=()=>moveStory(-1);byId('nextStory').onclick=()=>moveStory(1);
 byId('about').onclick=()=>about.showModal();byId('closeAbout').onclick=()=>about.close();byId('startExplore').onclick=()=>{about.close();openStory(memories.find(m=>m.id==='birthday'),true)};
 [story,about].forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}}));
-function setList(open){byId('sidebar').classList.toggle('show',open);byId('listToggle').textContent=open?'К карте':'Все истории';byId('listToggle').setAttribute('aria-expanded',String(open))}
-byId('listToggle').onclick=()=>setList(!byId('sidebar').classList.contains('show'));
+
+const drawerMode=window.matchMedia('(max-width: 900px), (max-width: 1100px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait)');
+const sidebar=byId('sidebar'), workspace=document.querySelector('.workspace'), listToggle=byId('listToggle'), listBackdrop=byId('listBackdrop');
+let listOpen=!drawerMode.matches;
+function setList(open,returnFocus=false){
+  listOpen=open; sidebar.hidden=!open;sidebar.classList.toggle('show',open);
+  workspace.classList.toggle('list-closed',!open);
+  listBackdrop.hidden=!open||!drawerMode.matches;
+  byId('listToggleLabel').textContent=open?'Скрыть список':'Все истории';
+  listToggle.setAttribute('aria-expanded',String(open));
+  syncMapSize();
+  if(returnFocus)listToggle.focus();
+}
+listToggle.onclick=()=>setList(!listOpen);
+byId('closeList').onclick=()=>setList(false,true);
+listBackdrop.onclick=()=>setList(false,true);
+drawerMode.addEventListener('change',()=>setList(!drawerMode.matches));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&listOpen&&drawerMode.matches&&!story.open&&!about.open){e.preventDefault();setList(false,true)}});
 viewport.addEventListener('wheel',e=>{e.preventDefault();const r=viewport.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 viewport.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const r=viewport.getBoundingClientRect();zoom(1.7,e.clientX-r.left,e.clientY-r.top)});
 let pointers=new Map();
@@ -41,10 +57,18 @@ function release(e){pointers.delete(e.pointerId);if(!pointers.size)viewport.clas
 viewport.addEventListener('pointerup',release);viewport.addEventListener('pointercancel',release);viewport.addEventListener('lostpointercapture',release);
 viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;let handled=true;switch(e.key){case '+':case '=':zoom(1.3);break;case '-':zoom(1/1.3);break;case '0':fit();break;case 'ArrowLeft':tx+=65;renderMap();break;case 'ArrowRight':tx-=65;renderMap();break;case 'ArrowUp':ty+=65;renderMap();break;case 'ArrowDown':ty-=65;renderMap();break;default:handled=false}if(handled)e.preventDefault()});
 byId('minimap').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),{w,h}=dimensions();if(scale<fitScale*1.5)scale=fitScale*2;tx=w/2-(e.clientX-r.left)/r.width*W*scale;ty=h/2-(e.clientY-r.top)/r.height*H*scale;renderMap()};
-let resizeTimer,lastSize=dimensions();new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{const size=dimensions();if(size.w===lastSize.w&&size.h===lastSize.h)return;const cx=(lastSize.w/2-tx)/scale,cy=(lastSize.h/2-ty)/scale,ratio=scale/fitScale;fitScale=Math.min(size.w/W,size.h/H);scale=Math.max(fitScale,Math.min(fitScale*7,fitScale*ratio));tx=size.w/2-cx*scale;ty=size.h/2-cy*scale;lastSize=size;renderMap()},60)}).observe(viewport);
+
+let lastSize=dimensions();
+function syncMapSize(){
+ const size=dimensions();if(!size.w||!size.h||(size.w===lastSize.w&&size.h===lastSize.h))return;
+ const cx=(lastSize.w/2-tx)/scale,cy=(lastSize.h/2-ty)/scale,wasFit=Math.abs(scale/fitScale-1)<.01;
+ fitScale=Math.min(size.w/W,size.h/H);scale=wasFit?fitScale:Math.max(fitScale,Math.min(fitScale*7,scale));
+ tx=size.w/2-cx*scale;ty=size.h/2-cy*scale;lastSize=size;renderMap();
+}
+new ResizeObserver(syncMapSize).observe(viewport);
 let swipeStart=null;const media=story.querySelector('.story-media');
 media.addEventListener('touchstart',e=>{if(e.touches.length===1&&!e.target.closest('button'))swipeStart={x:e.touches[0].clientX,y:e.touches[0].clientY};else swipeStart=null},{passive:true});
 media.addEventListener('touchend',e=>{if(!swipeStart)return;const t=e.changedTouches[0];const dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)movePhoto(dx<0?1:-1)},{passive:true});
 media.addEventListener('touchcancel',()=>{swipeStart=null});
 story.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();movePhoto(-1)}if(e.key==='ArrowRight'){e.preventDefault();movePhoto(1)}});
-refresh();fit(true);
+setList(listOpen);refresh();fit(true);
