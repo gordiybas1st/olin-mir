@@ -31,8 +31,8 @@ byId('closeStory').onclick=()=>story.close();byId('prevImage').onclick=()=>moveP
 byId('about').onclick=()=>about.showModal();byId('closeAbout').onclick=()=>about.close();byId('startExplore').onclick=()=>{about.close();openStory(memories.find(m=>m.id==='birthday'),true)};
 [story,about].forEach(dialog=>dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}}));
 
-const drawerMode=window.matchMedia('(max-width: 900px), (max-width: 1100px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait)');
-const sidebar=byId('sidebar'), workspace=document.querySelector('.workspace'), listToggle=byId('listToggle'), listBackdrop=byId('listBackdrop');
+const drawerMode=window.matchMedia('(max-width: 900px), (max-width: 1200px) and (orientation: portrait), (any-pointer: coarse)');
+const sidebar=byId('sidebar'), workspace=document.querySelector('.workspace'), listToggle=byId('listToggle'), mobileListToggle=byId('mobileListToggle'), listBackdrop=byId('listBackdrop');
 let listOpen=!drawerMode.matches;
 function setList(open,returnFocus=false){
   listOpen=open; sidebar.hidden=!open;sidebar.classList.toggle('show',open);
@@ -40,10 +40,13 @@ function setList(open,returnFocus=false){
   listBackdrop.hidden=!open||!drawerMode.matches;
   byId('listToggleLabel').textContent=open?'Скрыть список':'Все истории';
   listToggle.setAttribute('aria-expanded',String(open));
+  mobileListToggle.setAttribute('aria-expanded',String(open));
+  byId('mobileListLabel').textContent=open?'Скрыть список':'Все истории';
   syncMapSize();
-  if(returnFocus)listToggle.focus();
+  if(returnFocus)(drawerMode.matches?mobileListToggle:listToggle).focus();
 }
 listToggle.onclick=()=>setList(!listOpen);
+mobileListToggle.onclick=()=>setList(!listOpen);
 byId('closeList').onclick=()=>setList(false,true);
 listBackdrop.onclick=()=>setList(false,true);
 drawerMode.addEventListener('change',()=>setList(!drawerMode.matches));
